@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: vice-dork-osint-panel
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: SECRET_KEY
+        generateValue: true
+      - key: FLASK_DEBUG
+        value: "false"
+      # Optional: Add these in Render Dashboard -> Environment if you want live Google CSE or LLM APIs:
+      # - key: GOOGLE_CSE_API_KEY
+      #   sync: false
+      # - key: GOOGLE_CSE_CX
+      #   sync: false
+      # - key: GEMINI_API_KEY
+      #   sync: false
+      # - key: OPENAI_API_KEY
+      #   sync: false

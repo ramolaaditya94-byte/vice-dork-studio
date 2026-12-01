@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VICE DORK // Advanced Google Dorking &amp; Educational OSINT Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+</head>
+<body>
+  <!-- Ambient GTA 6 Indigo-Magenta Dusk Mesh -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-indigo"></div>
+    <div class="orb orb-magenta"></div>
+    <div class="orb orb-violet"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="mobileMenuBtn" class="icon-btn mobile-only" aria-label="Toggle Menu">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div class="brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="M21 21l-4.35-4.35"/>
+            <path d="M11 8v6M8 11h6" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">VICE DORK <span class="brand-accent">STUDIO</span></span>
+          <span class="brand-sub">Project 6 &bull; TSN Security Educational OSINT Panel</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <button id="scopeBadgeBtn" class="status-pill scope-pill" title="View or update Authorized Scope Note">
+        <span class="pulse-dot"></span>
+        <span id="scopeBadgeLabel">Educational Scope Only</span>
+      </button>
+
+      <div class="status-pill tech-pill hide-sm" title="AI Advisor Engine Status">
+        <span class="pill-tag">AI</span>
+        <span id="aiEngineBadge">{{ 'Gemini Live' if ai_mode == 'gemini-api' else ('OpenAI Live' if ai_mode == 'openai-api' else 'Local OSINT AI') }}</span>
+      </div>
+
+      <div class="status-pill tech-pill hide-md" title="Google Custom Search API Status">
+        <span class="pill-tag">CSE</span>
+        <span id="cseStatusBadge">{{ 'API Ready' if cse_enabled else 'Builder Mode' }}</span>
+      </div>
+
+      <div id="authArea" class="auth-area">
+        <button id="openAuthBtn" class="btn btn-gradient btn-sm">Student Sign In</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Responsible Use Slim Banner -->
+  <div class="ethics-strip">
+    <div class="ethics-strip-inner">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <span><strong>Authorized Educational OSINT Only:</strong> Construct and execute queries strictly against domains you own or have written authorization to assess.</span>
+      <button id="reviewCharterLink" class="text-link">Scope Charter &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Main Workspace Layout -->
+  <div class="app-shell">
+    <!-- Left Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar">
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="builder">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          <span>Dork Builder</span>
+          <span class="nav-badge">LAB</span>
+        </button>
+        <button class="nav-item" data-view="library">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Template Library</span>
+          <span class="nav-count" id="tplCountNav">24</span>
+        </button>
+        <button class="nav-item" data-view="advisor">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 1 4 4v2a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4z"/><path d="M16 14a4 4 0 0 1 4 4v2H4v-2a4 4 0 0 1 4-4"/><circle cx="19" cy="5" r="2"/></svg>
+          <span>AI OSINT Advisor</span>
+          <span class="nav-badge pink">AI</span>
+        </button>
+        <button class="nav-item" data-view="history">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>Saved History</span>
+          <span class="nav-count" id="historyCountNav">0</span>
+        </button>
+        <button class="nav-item" data-view="hygiene">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+          <span>Operators &amp; Ethics</span>
+        </button>
+      </nav>
+
+      <!-- Workflow Stepper (Matches Project Spec Section 4) -->
+      <div class="sidebar-card">
+        <div class="sidebar-card-title">OSINT Workflow</div>
+        <ol class="workflow-steps" id="workflowSteps">
+          <li class="wf-step active" data-step="1"><span>1</span> Build or Select Template</li>
+          <li class="wf-step" data-step="2"><span>2</span> Assemble &amp; Escape Syntax</li>
+          <li class="wf-step" data-step="3"><span>3</span> Review Hygiene Notes</li>
+          <li class="wf-step" data-step="4"><span>4</span> Execute &amp; Log Results</li>
+        </ol>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="demo-hint">
+          <span>Demo Intern Login:</span>
+          <code>{{ demo_email }}</code>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main View Container -->
+    <main class="main-content">
+      <!-- ================= VIEW 1: DORK BUILDER ================= -->
+      <section id="view-builder" class="view active">
+        <div class="view-header">
+          <div>
+            <h1>Structured Google Dork Builder</h1>
+            <p class="view-subtitle">Assemble properly escaped Google search operators visually without memorizing raw syntax.</p>
+          </div>
+          <div class="header-actions">
+            <button id="loadExampleBtn" class="btn btn-ghost btn-sm">Load Sample Audit</button>
+            <button id="resetBuilderBtn" class="btn btn-ghost btn-sm">Reset Fields</button>
+          </div>
+        </div>
+
+        <!-- Live Dork Terminal Output -->
+        <div class="terminal-card">
+          <div class="terminal-top">
+            <div class="terminal-title">
+              <span class="dot dot-pink"></span>
+              <span class="dot dot-violet"></span>
+              <span class="dot dot-indigo"></span>
+              <span>LIVE ESCAPED DORK QUERY</span>
+            </div>
+            <div class="terminal-stats">
+              <span id="statOperators">0 operators</span>
+              <span>&bull;</span>
+              <span id="statWords">0 / 32 words</span>
+              <span>&bull;</span>
+              <span id="statChars">0 chars</span>
+            </div>
+          </div>
+
+          <div id="queryPreview" class="query-preview empty">
+            <span class="placeholder-text">Start filling operator fields below or select a template from the Library...</span>
+          </div>
+
+          <div id="validationAlerts" class="alerts-container"></div>
+
+          <div class="terminal-actions">
+            <div class="action-group">
+              <button id="openGoogleBtn" class="btn btn-gradient" disabled>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                Open in Google
+              </button>
+              <button id="copyQueryBtn" class="btn btn-secondary" disabled>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                Copy Query
+              </button>
+              <button id="runCseBtn" class="btn btn-outline-indigo" disabled title="Execute via Google Custom Search API if configured">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                Custom Search API
+              </button>
+            </div>
+            <div class="action-group">
+              <button id="explainCurrentBtn" class="btn btn-outline-pink" disabled>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 0 1 7 7c0 2.6-1.5 4.8-3.5 6l-.5 3h-6l-.5-3C6.5 13.8 5 11.6 5 9a7 7 0 0 1 7-7z"/><line x1="9" y1="21" x2="15" y2="21"/></svg>
+                AI Explain Risk
+              </button>
+              <button id="saveHistoryBtn" class="btn btn-ghost" disabled>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                Save to Log
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Two-Column Builder Form + Live Educational Inspector -->
+        <div class="builder-grid">
+          <!-- Form Column -->
+          <div class="glass-card form-card">
+            <div class="card-header">
+              <h2>Operator Input Fields</h2>
+              <span class="chip chip-indigo">Auto-Escaped</span>
+            </div>
+
+            <form id="dorkForm" class="dork-form" autocomplete="off">
+              <!-- Scope & Domain -->
+              <div class="form-row two-col">
+                <div class="field-group">
+                  <label for="f_site">
+                    <span class="op-tag tag-site">site:</span> Authorized Domain(s)
+                  </label>
+                  <input id="f_site" name="site" type="text" placeholder="e.g. example.com, staging.example.com" />
+                  <small>Comma-separated domains auto-group with OR. Always scope to owned/authorized assets.</small>
+                </div>
+
+                <div class="field-group">
+                  <label for="f_exclude_sites">
+                    <span class="op-tag tag-exclude">-site:</span> Exclude Subdomains / Hosts
+                  </label>
+                  <input id="f_exclude_sites" name="exclude_sites" type="text" placeholder="e.g. www.example.com, blog.example.com" />
+                  <small>Peel away known marketing hosts to uncover shadow-IT subdomains.</small>
+                </div>
+              </div>
+
+              <!-- Filetype Pill Selector -->
+              <div class="field-group">
+                <label>
+                  <span class="op-tag tag-filetype">filetype:</span> Document &amp; Artifact Extensions
+                </label>
+                <div class="pill-grid" id="filetypePills">
+                  <button type="button" class="ext-pill" data-ext="pdf">pdf</button>
+                  <button type="button" class="ext-pill" data-ext="xlsx">xlsx</button>
+                  <button type="button" class="ext-pill" data-ext="docx">docx</button>
+                  <button type="button" class="ext-pill" data-ext="csv">csv</button>
+                  <button type="button" class="ext-pill" data-ext="sql">sql</button>
+                  <button type="button" class="ext-pill" data-ext="log">log</button>
+                  <button type="button" class="ext-pill" data-ext="env">env</button>
+                  <button type="button" class="ext-pill" data-ext="xml">xml</button>
+                  <button type="button" class="ext-pill" data-ext="json">json</button>
+                  <button type="button" class="ext-pill" data-ext="yaml">yaml</button>
+                  <button type="button" class="ext-pill" data-ext="bak">bak</button>
+                  <button type="button" class="ext-pill" data-ext="conf">conf</button>
+                  <button type="button" class="ext-pill" data-ext="txt">txt</button>
+                  <button type="button" class="ext-pill" data-ext="zip">zip</button>
+                </div>
+                <input id="f_filetype_custom" name="filetype_custom" type="text" placeholder="Custom extensions (comma-separated, e.g. ini, swp, tar)" class="mt-sm" />
+              </div>
+
+              <!-- intitle, inurl, intext -->
+              <div class="form-row">
+                <div class="field-group">
+                  <div class="label-row">
+                    <label for="f_intitle"><span class="op-tag tag-intitle">intitle:</span> Page Title Keywords</label>
+                    <select id="f_intitle_mode" name="intitle_mode" class="mode-select" aria-label="intitle join mode">
+                      <option value="OR">Join: OR</option>
+                      <option value="AND">Join: AND</option>
+                    </select>
+                  </div>
+                  <input id="f_intitle" name="intitle" type="text" placeholder='e.g. index of, admin login, Dashboard [Jenkins]' />
+                  <small>Multi-word phrases are automatically wrapped in quotes.</small>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="field-group">
+                  <div class="label-row">
+                    <label for="f_inurl"><span class="op-tag tag-inurl">inurl:</span> URL Path &amp; Parameters</label>
+                    <select id="f_inurl_mode" name="inurl_mode" class="mode-select" aria-label="inurl join mode">
+                      <option value="OR">Join: OR</option>
+                      <option value="AND">Join: AND</option>
+                    </select>
+                  </div>
+                  <input id="f_inurl" name="inurl" type="text" placeholder="e.g. admin, backup, .env, swagger, wp-content/uploads" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="field-group">
+                  <div class="label-row">
+                    <label for="f_intext"><span class="op-tag tag-intext">intext:</span> Page Body Content</label>
+                    <select id="f_intext_mode" name="intext_mode" class="mode-select" aria-label="intext join mode">
+                      <option value="OR">Join: OR</option>
+                      <option value="AND">Join: AND</option>
+                    </select>
+                  </div>
+                  <input id="f_intext" name="intext" type="text" placeholder='e.g. confidential, Parent Directory, DB_PASSWORD, SQL syntax' />
+                </div>
+              </div>
+
+              <!-- Exact Phrases & Exclusions -->
+              <div class="form-row two-col">
+                <div class="field-group">
+                  <div class="label-row">
+                    <label for="f_exact_phrases"><span class="op-tag tag-phrase">"..."</span> Exact Phrases</label>
+                    <select id="f_exact_mode" name="exact_mode" class="mode-select" aria-label="exact phrase join mode">
+                      <option value="AND">Join: AND</option>
+                      <option value="OR">Join: OR</option>
+                    </select>
+                  </div>
+                  <input id="f_exact_phrases" name="exact_phrases" type="text" placeholder="e.g. Internal Use Only, Not For Distribution" />
+                </div>
+
+                <div class="field-group">
+                  <label for="f_exclusions"><span class="op-tag tag-exclude">-term</span> Exclusions</label>
+                  <input id="f_exclusions" name="exclusions" type="text" placeholder="e.g. inurl:privacy, inurl:blog, demo, sample" />
+                  <small>Supports raw terms or operator exclusions like <code>inurl:docs</code>.</small>
+                </div>
+              </div>
+
+              <!-- Date Ranges -->
+              <div class="form-row two-col">
+                <div class="field-group">
+                  <label for="f_date_after"><span class="op-tag tag-date">after:</span> Indexed After Date</label>
+                  <input id="f_date_after" name="date_after" type="date" />
+                </div>
+
+                <div class="field-group">
+                  <label for="f_date_before"><span class="op-tag tag-date">before:</span> Indexed Before Date</label>
+                  <input id="f_date_before" name="date_before" type="date" />
+                </div>
+              </div>
+
+              <!-- Extra Keywords & Audit Note -->
+              <div class="form-row two-col">
+                <div class="field-group">
+                  <label for="f_keywords"><span class="op-tag tag-extra">OR / *</span> Free Keywords / Wildcards</label>
+                  <input id="f_keywords" name="keywords" type="text" placeholder="e.g. password OR token" />
+                </div>
+
+                <div class="field-group">
+                  <label for="f_audit_note">Session Assessment Note (Logged to History)</label>
+                  <input id="f_audit_note" name="audit_note" type="text" placeholder="e.g. Quarterly public footprint check" />
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <!-- Right Column: Contextual Educational Notes & AI Risk Insight -->
+          <div class="inspector-col">
+            <!-- Active Template Context Banner (if loaded from library) -->
+            <div id="activeTemplateCard" class="glass-card template-context-card hidden">
+              <div class="card-header">
+                <span class="chip chip-magenta">Active Template</span>
+                <span id="tplCtxRisk" class="risk-badge">High</span>
+              </div>
+              <h3 id="tplCtxTitle"></h3>
+              <div class="edu-block">
+                <h4>What This Pattern Reveals</h4>
+                <p id="tplCtxReveals"></p>
+              </div>
+              <div class="edu-block">
+                <h4>Why It Matters for Security Hygiene</h4>
+                <p id="tplCtxWhy"></p>
+              </div>
+              <div class="edu-block">
+                <h4>Defensive Remediation</h4>
+                <p id="tplCtxFix"></p>
+              </div>
+            </div>
+
+            <!-- Inline AI Contextual Risk Card -->
+            <div id="inlineAiCard" class="glass-card ai-inline-card hidden">
+              <div class="card-header">
+                <h3>AI Contextual Risk Analysis</h3>
+                <span id="inlineAiRisk" class="risk-badge">High</span>
+              </div>
+              <p id="inlineAiExplanation" class="muted-text"></p>
+              <div class="edu-block">
+                <h4>Recommended Hardening Actions</h4>
+                <ul id="inlineAiActions" class="clean-list"></ul>
+              </div>
+            </div>
+
+            <!-- Dynamic Operator Educational Inspector -->
+            <div class="glass-card edu-inspector-card">
+              <div class="card-header">
+                <h2>Live Educational Notes</h2>
+                <span class="chip chip-violet" id="activeOpCountBadge">0 Active</span>
+              </div>
+              <p class="inspector-intro">As you configure operators, security hygiene explanations and remediation guidance appear here automatically.</p>
+              <div id="liveOperatorNotes" class="operator-notes-list">
+                <div class="empty-note">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                  <p>Enter any operator field (such as <code>site:</code>, <code>filetype:</code>, or <code>intitle:</code>) to inspect what it exposes and how defenders secure it.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 2: TEMPLATE LIBRARY ================= -->
+      <section id="view-library" class="view">
+        <div class="view-header">
+          <div>
+            <h1>Categorized Dork Template Library</h1>
+            <p class="view-subtitle">24 curated exposure-awareness patterns for OSINT training, each paired with security hygiene rationale and remediation.</p>
+          </div>
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="librarySearch" type="text" placeholder="Filter templates (e.g. .env, pdf, swagger, sql)..." />
+          </div>
+        </div>
+
+        <div id="categoryChips" class="category-chips"></div>
+        <div id="templateGrid" class="template-grid"></div>
+      </section>
+
+      <!-- ================= VIEW 3: AI OSINT ADVISOR ================= -->
+      <section id="view-advisor" class="view">
+        <div class="view-header">
+          <div>
+            <h1>AI Educational OSINT Advisor</h1>
+            <p class="view-subtitle">Describe an exposure pattern in plain language to receive safe operator recommendations, misconfiguration analysis, and defensive fixes.</p>
+          </div>
+        </div>
+
+        <div class="glass-card ai-prompt-card">
+          <label for="aiIntentInput" class="ai-label">What exposure pattern do you want to study?</label>
+          <div class="ai-input-row">
+            <input id="aiIntentInput" type="text" placeholder="e.g., exposed backup files, misconfigured admin panels, leaked .env secrets, forgotten staging subdomains..." />
+            <button id="aiSuggestBtn" class="btn btn-gradient">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              Generate Pattern
+            </button>
+          </div>
+          <div class="ai-presets">
+            <span>Quick Prompts:</span>
+            <button type="button" class="preset-chip" data-prompt="exposed backup files">Exposed backup files</button>
+            <button type="button" class="preset-chip" data-prompt="leaked .env credentials and config files">Leaked .env configs</button>
+            <button type="button" class="preset-chip" data-prompt="open directory listings and uploads">Open directories</button>
+            <button type="button" class="preset-chip" data-prompt="exposed swagger api docs and debug logs">Swagger &amp; debug logs</button>
+            <button type="button" class="preset-chip" data-prompt="forgotten staging and dev subdomains">Shadow-IT subdomains</button>
+          </div>
+        </div>
+
+        <div id="aiResultPanel" class="ai-result-panel hidden">
+          <div class="glass-card">
+            <div class="card-header">
+              <div>
+                <span class="chip chip-magenta" id="aiEngineTag">Local OSINT Engine</span>
+                <h2 id="aiResultTitle" class="mt-xs"></h2>
+              </div>
+              <button id="applyAiToBuilderBtn" class="btn btn-gradient btn-sm">Load into Dork Builder &rarr;</button>
+            </div>
+            <p id="aiResultSummary" class="muted-text"></p>
+
+            <div class="ai-notice-box" id="aiEthicalNotice"></div>
+
+            <div class="code-box">
+              <div class="code-box-label">Suggested Educational Query</div>
+              <code id="aiResultQuery"></code>
+            </div>
+
+            <div class="ai-two-col">
+              <div class="edu-panel">
+                <h3>Why This Indicates Misconfiguration</h3>
+                <p id="aiWhyMisconfig"></p>
+              </div>
+              <div class="edu-panel">
+                <h3>Defensive Remediation Checklist</h3>
+                <ul id="aiRemediationList" class="clean-list"></ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 4: SAVED QUERY HISTORY ================= -->
+      <section id="view-history" class="view">
+        <div class="view-header">
+          <div>
+            <h1>Saved Student Query History</h1>
+            <p class="view-subtitle">Persistent per-student reconnaissance audit log for review, notes, and defensive reporting.</p>
+          </div>
+          <div class="header-actions" id="historyExportActions">
+            <a href="/api/history/export?format=csv" class="btn btn-ghost btn-sm">Export CSV</a>
+            <a href="/api/history/export?format=json" class="btn btn-ghost btn-sm">Export JSON</a>
+          </div>
+        </div>
+
+        <div id="historyAuthGate" class="glass-card auth-gate hidden">
+          <div class="auth-gate-icon">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <h2>Sign In to Access Your Saved Query Log</h2>
+          <p>Log in with your student account or try the pre-seeded TSN Security Demo Intern account to save, annotate, star, and export your OSINT queries.</p>
+          <div class="action-group center">
+            <button id="gateDemoLoginBtn" class="btn btn-gradient">One-Click Demo Intern Login</button>
+            <button id="gateSignInBtn" class="btn btn-secondary">Sign In / Register</button>
+          </div>
+        </div>
+
+        <div id="historyContent" class="hidden">
+          <div class="history-toolbar">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input id="historySearch" type="text" placeholder="Search saved queries, targets, or notes..." />
+            </div>
+            <label class="toggle-chip">
+              <input type="checkbox" id="starredOnlyToggle" />
+              <span>Starred Only</span>
+            </label>
+          </div>
+
+          <div id="historyList" class="history-list"></div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 5: OPERATORS & RESPONSIBLE OSINT ================= -->
+      <section id="view-hygiene" class="view">
+        <div class="view-header">
+          <div>
+            <h1>Operator Reference &amp; Responsible OSINT Charter</h1>
+            <p class="view-subtitle">Complete syntax documentation, security hygiene lessons, and scope authorization rules.</p>
+          </div>
+        </div>
+
+        <div class="glass-card charter-card">
+          <div class="card-header">
+            <h2>TSN Security Responsible OSINT &amp; Scope Policy</h2>
+            <span class="chip chip-magenta">Mandatory Framing</span>
+          </div>
+          <div class="charter-grid">
+            <div class="charter-item">
+              <h3>1. Explicit Written Authorization</h3>
+              <p>Only execute targeted dork queries against systems you own or have a signed scope/authorization note to assess. Never target unauthorized third-party organizations.</p>
+            </div>
+            <div class="charter-item">
+              <h3>2. Passive Awareness vs. Active Exploitation</h3>
+              <p>Google dorking is passive footprint discovery. Never attempt to log in to discovered panels, download private PII, or alter misconfigured systems.</p>
+            </div>
+            <div class="charter-item">
+              <h3>3. Defensive Hygiene &amp; Responsible Disclosure</h3>
+              <p>Document discovered exposures responsibly (URL, operator used, remediation recommendation) and report through authorized security channels or CVD programs.</p>
+            </div>
+            <div class="charter-item">
+              <h3>4. Respect Rate Limits &amp; Search Engine ToS</h3>
+              <p>Run focused, manual educational queries or use the official Google Custom Search JSON API rather than automated scraping tools.</p>
+            </div>
+          </div>
+        </div>
+
+        <h2 class="section-heading">Complete Operator Reference &amp; Hardening Guide</h2>
+        <div id="operatorReferenceGrid" class="operator-ref-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ================= AUTH MODAL ================= -->
+  <div id="authModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card">
+      <button class="modal-close" data-close-modal aria-label="Close">&times;</button>
+      <div class="modal-header">
+        <span class="chip chip-magenta">TSN Security Lab Access</span>
+        <h2>Student Authentication</h2>
+        <p class="muted-text">Sign in to persist your query history, bookmarks, and scope authorization notes.</p>
+      </div>
+
+      <button id="modalDemoLoginBtn" class="btn btn-gradient full-width mb-md">
+        Instant Demo Intern Login ({{ demo_email }})
+      </button>
+
+      <div class="divider"><span>OR USE EMAIL</span></div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-auth-tab="login">Sign In</button>
+        <button class="auth-tab" data-auth-tab="register">Register Student</button>
+      </div>
+
+      <form id="loginForm" class="auth-form">
+        <div class="field-group">
+          <label for="loginEmail">Email</label>
+          <input id="loginEmail" type="email" required placeholder="student@university.edu" />
+        </div>
+        <div class="field-group">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" required placeholder="••••••••" />
+        </div>
+        <div id="loginError" class="form-error"></div>
+        <button type="submit" class="btn btn-secondary full-width">Sign In</button>
+      </form>
+
+      <form id="registerForm" class="auth-form hidden">
+        <div class="field-group">
+          <label for="regName">Full Name</label>
+          <input id="regName" type="text" required placeholder="Your Name" />
+        </div>
+        <div class="field-group">
+          <label for="regEmail">Email</label>
+          <input id="regEmail" type="email" required placeholder="student@university.edu" />
+        </div>
+        <div class="field-group">
+          <label for="regPassword">Password (min 6 chars)</label>
+          <input id="regPassword" type="password" required minlength="6" placeholder="Create a strong password" />
+        </div>
+        <div class="field-group">
+          <label for="regScope">Authorized Scope Note</label>
+          <input id="regScope" type="text" placeholder="e.g. Authorized Sandbox: example.com" />
+        </div>
+        <div id="registerError" class="form-error"></div>
+        <button type="submit" class="btn btn-secondary full-width">Create Student Account</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= SCOPE AUTHORIZATION MODAL ================= -->
+  <div id="scopeModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card">
+      <button class="modal-close" data-close-modal aria-label="Close">&times;</button>
+      <div class="modal-header">
+        <span class="chip chip-indigo">Authorization Record</span>
+        <h2>Signed Scope &amp; Target Note</h2>
+        <p class="muted-text">Before live OSINT testing, document your authorized domain(s) and mentor/organization approval reference.</p>
+      </div>
+      <div class="field-group">
+        <label for="scopeNoteInput">Authorized Scope Statement</label>
+        <textarea id="scopeNoteInput" rows="3" placeholder="e.g. Authorized by TSN Security Mentor for passive footprint audit of example.com (Valid Dec 2026)."></textarea>
+      </div>
+      <div class="action-group right mt-md">
+        <button class="btn btn-ghost" data-close-modal>Cancel</button>
+        <button id="saveScopeNoteBtn" class="btn btn-gradient">Acknowledge &amp; Save Scope</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= GOOGLE CSE RESULTS MODAL ================= -->
+  <div id="cseModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card modal-wide">
+      <button class="modal-close" data-close-modal aria-label="Close">&times;</button>
+      <div class="modal-header">
+        <span class="chip chip-indigo">Google Custom Search JSON API</span>
+        <h2>Inline Search Results</h2>
+      </div>
+      <div id="cseModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
